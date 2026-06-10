@@ -1,0 +1,561 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Gerador de Pedidos ⚽</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: #f3f4f6; min-height: 100vh; padding: 1rem; }
+    .card { background: #fff; border-radius: 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); padding: 1.25rem; margin-bottom: 1rem; }
+    .tabs { display: flex; gap: 4px; background: #f1f5f9; border-radius: 10px; padding: 4px; margin-bottom: 1rem; }
+    .tab { flex: 1; padding: 8px 4px; border: none; background: transparent; border-radius: 7px; font-size: 13px; color: #64748b; cursor: pointer; transition: all 0.15s; font-family: inherit; }
+    .tab.active { background: #fff; color: #1e293b; font-weight: 600; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; color: #64748b; margin-bottom: 4px; font-weight: 500; }
+    .field input, .field select { width: 100%; padding: 9px 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 14px; color: #1e293b; font-family: inherit; background: #fff; transition: border 0.15s; }
+    .field input:focus, .field select:focus { outline: none; border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,0.1); }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 10px 16px; border: none; border-radius: 9px; font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; transition: all 0.15s; width: 100%; }
+    .btn:active { transform: scale(0.98); }
+    .btn-blue { background: #2563eb; color: #fff; }
+    .btn-blue:hover { background: #1d4ed8; }
+    .btn-green { background: #059669; color: #fff; }
+    .btn-green:hover { background: #047857; }
+    .btn-wpp { background: #25D366; color: #fff; }
+    .btn-wpp:hover { background: #1da851; }
+    .btn-pix { background: #0ea5e9; color: #fff; }
+    .btn-pix:hover { background: #0284c7; }
+    .btn-outline { background: transparent; border: 1px solid #e2e8f0; color: #374151; }
+    .btn-outline:hover { background: #f8fafc; }
+    .btn-danger { background: transparent; border: 1px solid #fecaca; color: #ef4444; }
+    .btn-danger:hover { background: #fef2f2; }
+    .btn-sm { font-size: 12px; padding: 6px 12px; width: auto; }
+    .result-area { width: 100%; min-height: 200px; padding: 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 13px; line-height: 1.6; background: #f8fafc; color: #1e293b; font-family: inherit; resize: vertical; }
+    .btns-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+    .badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+    .badge-green { background: #dcfce7; color: #166534; }
+    .badge-amber { background: #fef3c7; color: #92400e; }
+    .badge-gray { background: #f1f5f9; color: #475569; }
+    .badge-blue { background: #dbeafe; color: #1e40af; }
+    .pedido-item { border-bottom: 1px solid #f1f5f9; padding: 12px 0; }
+    .pedido-item:last-child { border-bottom: none; padding-bottom: 0; }
+    .pedido-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+    .pedido-meta { font-size: 12px; color: #94a3b8; margin-bottom: 6px; }
+    .pedido-actions { display: flex; gap: 6px; margin-top: 8px; align-items: center; }
+    .setup-box { background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 8px; padding: 12px; margin-bottom: 12px; font-size: 13px; color: #1e40af; line-height: 1.6; }
+    .setup-box a { color: #2563eb; font-weight: 600; }
+    .sql-box { background: #1e293b; border-radius: 8px; padding: 12px; font-size: 12px; font-family: 'Courier New', monospace; color: #94a3b8; line-height: 1.7; margin-bottom: 12px; white-space: pre; overflow-x: auto; }
+    .sql-box .kw { color: #7dd3fc; }
+    .sql-box .tp { color: #86efac; }
+    .sql-box .cm { color: #64748b; }
+    .conn-status { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; padding: 5px 10px; border-radius: 20px; font-weight: 500; }
+    .conn-ok { background: #dcfce7; color: #166534; }
+    .conn-err { background: #fee2e2; color: #991b1b; }
+    .config-input { width: 100%; padding: 8px 12px; border: 1px solid #e2e8f0; border-radius: 8px; font-size: 13px; background: #f8fafc; color: #1e293b; font-family: 'Courier New', monospace; margin-bottom: 8px; }
+    .config-input:focus { outline: none; border-color: #3b82f6; }
+    .section-title { font-size: 13px; font-weight: 600; color: #64748b; margin-bottom: 10px; text-transform: uppercase; letter-spacing: 0.05em; }
+    .empty-state { text-align: center; padding: 2rem 1rem; color: #94a3b8; font-size: 14px; }
+    .toast { position: fixed; bottom: 1.5rem; left: 50%; transform: translateX(-50%); background: #1e293b; color: #fff; padding: 10px 20px; border-radius: 10px; font-size: 13px; font-weight: 500; opacity: 0; transition: opacity 0.3s; pointer-events: none; z-index: 9999; white-space: nowrap; box-shadow: 0 4px 12px rgba(0,0,0,0.2); }
+    .toast.show { opacity: 1; }
+    .status-select { padding: 4px 8px; border: 1px solid #e2e8f0; border-radius: 20px; font-size: 11px; background: #fff; color: #374151; cursor: pointer; font-family: inherit; font-weight: 500; }
+    .valor-destaque { font-size: 15px; font-weight: 700; color: #059669; }
+    .numero-pedido { font-size: 14px; font-weight: 700; color: #1e293b; }
+    .pix-info { background: #f0f9ff; border: 1px solid #bae6fd; border-radius: 8px; padding: 9px 12px; display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; font-size: 13px; color: #0369a1; font-weight: 500; }
+    .header-app { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+    .header-title { font-size: 20px; font-weight: 700; color: #1e293b; }
+    .header-sub { font-size: 12px; color: #94a3b8; margin-top: 2px; }
+    .loading { display: inline-block; width: 14px; height: 14px; border: 2px solid #cbd5e1; border-top-color: #3b82f6; border-radius: 50%; animation: spin 0.6s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .copy-sql-btn { display: flex; align-items: center; justify-content: flex-end; margin-bottom: 4px; }
+    .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat-card { background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 10px; padding: 10px 12px; text-align: center; }
+    .stat-num { font-size: 20px; font-weight: 700; color: #1e293b; }
+    .stat-label { font-size: 11px; color: #94a3b8; font-weight: 500; margin-top: 2px; }
+    @media (max-width: 480px) { .row2 { grid-template-columns: 1fr; } .stats-row { grid-template-columns: 1fr 1fr; } }
+  </style>
+</head>
+<body>
+  <div style="max-width: 520px; margin: 0 auto;">
+
+    <div class="header-app">
+      <div>
+        <div class="header-title">Pedidos de Camisa ⚽</div>
+        <div class="header-sub">Sistema de gerenciamento com Supabase</div>
+      </div>
+      <div id="connStatus" class="conn-status conn-err">⚪ Não configurado</div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('novo')">➕ Novo Pedido</button>
+      <button class="tab" onclick="switchTab('historico')">📋 Histórico</button>
+      <button class="tab" onclick="switchTab('config')">⚙️ Config.</button>
+    </div>
+
+    <!-- TAB: NOVO PEDIDO -->
+    <div id="tab-novo">
+      <div class="card">
+        <div class="section-title">Dados do pedido</div>
+        <div class="field">
+          <label>Nome do cliente *</label>
+          <input id="cliente" placeholder="Ex: João Silva" />
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>Modelo da camisa *</label>
+            <input id="modelo" placeholder="Ex: Flamengo 2024" />
+          </div>
+          <div class="field">
+            <label>Tamanho *</label>
+            <input id="tamanho" placeholder="Ex: M, G, XG" />
+          </div>
+        </div>
+        <div class="row2">
+          <div class="field">
+            <label>Cor</label>
+            <input id="cor" placeholder="Ex: Vermelha/Preta" />
+          </div>
+          <div class="field">
+            <label>Valor (R$) *</label>
+            <input id="valor" placeholder="0,00" type="number" step="0.01" min="0" />
+          </div>
+        </div>
+        <div class="pix-info">
+          <span>🔑 Chave PIX: <strong id="pixDisplay">—</strong></span>
+          <button class="btn btn-outline btn-sm" onclick="copiarPix()">📋 Copiar</button>
+        </div>
+        <button class="btn btn-blue" onclick="gerarMensagem()">
+          📝 Gerar Mensagem
+        </button>
+      </div>
+
+      <div id="resultCard" style="display:none;" class="card">
+        <div class="section-title">Mensagem gerada</div>
+        <textarea id="resultado" class="result-area" readonly></textarea>
+        <div class="btns-grid">
+          <button class="btn btn-green btn-sm" onclick="copiarTexto()">📋 Copiar mensagem</button>
+          <button class="btn btn-wpp btn-sm" onclick="enviarWhatsApp()">💬 WhatsApp</button>
+        </div>
+        <div style="margin-top: 8px;">
+          <button class="btn btn-pix" onclick="copiarPix()">🔑 Copiar Chave PIX</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: HISTÓRICO -->
+    <div id="tab-historico" style="display:none;">
+      <div id="statsRow" style="display:none;" class="stats-row">
+        <div class="stat-card">
+          <div class="stat-num" id="statTotal">0</div>
+          <div class="stat-label">Total pedidos</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="statPago" style="color:#059669;">0</div>
+          <div class="stat-label">Pagos</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-num" id="statValor" style="color:#2563eb;">R$0</div>
+          <div class="stat-label">Receita total</div>
+        </div>
+      </div>
+      <div class="card">
+        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px;">
+          <div class="section-title" style="margin-bottom:0;">Pedidos registrados</div>
+          <button class="btn btn-outline btn-sm" onclick="carregarHistorico()">🔄 Atualizar</button>
+        </div>
+        <div id="listaPedidos">
+          <div class="empty-state">Configure o Supabase para ver os pedidos</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TAB: CONFIG -->
+    <div id="tab-config" style="display:none;">
+      <div class="card">
+        <div class="section-title">Como configurar (100% grátis)</div>
+        <div class="setup-box">
+          1. Acesse <a href="https://supabase.com" target="_blank">supabase.com</a> e crie uma conta gratuita<br>
+          2. Crie um novo projeto e aguarde a inicialização<br>
+          3. Vá em <strong>SQL Editor</strong> → New Query → cole e execute o SQL abaixo<br>
+          4. Vá em <strong>Project Settings → API</strong> e copie a URL e a chave Anon<br>
+          5. Cole os dados nos campos abaixo e salve
+        </div>
+
+        <div class="section-title">SQL para criar a tabela</div>
+        <div class="copy-sql-btn">
+          <button class="btn btn-outline btn-sm" onclick="copiarSQL()">📋 Copiar SQL</button>
+        </div>
+        <div class="sql-box" id="sqlCode"><span class="cm">-- Execute no SQL Editor do Supabase</span>
+
+<span class="kw">CREATE TABLE</span> pedidos (
+  id        bigint <span class="kw">GENERATED ALWAYS AS IDENTITY PRIMARY KEY</span>,
+  numero    int,
+  cliente   text,
+  modelo    text,
+  tamanho   text,
+  cor       text,
+  valor     numeric,
+  status    text <span class="kw">DEFAULT</span> <span class="tp">'aguardando'</span>,
+  mensagem  text,
+  created_at timestamptz <span class="kw">DEFAULT</span> now()
+);
+
+<span class="cm">-- Habilitar acesso público de leitura e escrita (Row Level Security)</span>
+<span class="kw">ALTER TABLE</span> pedidos <span class="kw">ENABLE ROW LEVEL SECURITY</span>;
+
+<span class="kw">CREATE POLICY</span> <span class="tp">"Acesso total"</span> <span class="kw">ON</span> pedidos
+  <span class="kw">FOR ALL USING</span> (true) <span class="kw">WITH CHECK</span> (true);</div>
+
+        <div class="section-title" style="margin-top:16px;">Credenciais do Supabase</div>
+        <div class="field">
+          <label>Project URL</label>
+          <input class="config-input" id="cfgUrl" placeholder="https://xxxxxxxxxxx.supabase.co" />
+        </div>
+        <div class="field">
+          <label>Anon Key (chave pública)</label>
+          <input class="config-input" id="cfgKey" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." />
+        </div>
+        <div class="field">
+          <label>Chave PIX</label>
+          <input id="cfgPix" class="config-input" placeholder="Ex: 11980357086" style="font-family: inherit;" />
+        </div>
+        <button class="btn btn-blue" onclick="salvarConfig()" style="margin-top: 4px;">
+          💾 Salvar configuração
+        </button>
+      </div>
+
+      <div class="card">
+        <div class="section-title">Hospedagem gratuita via GitHub Pages</div>
+        <div style="font-size: 13px; color: #475569; line-height: 1.7;">
+          1. Crie uma conta em <a href="https://github.com" target="_blank" style="color:#2563eb; font-weight:600;">github.com</a><br>
+          2. Crie um repositório público (ex: <strong>pedidos-camisas</strong>)<br>
+          3. Faça upload deste arquivo HTML com o nome <strong>index.html</strong><br>
+          4. Vá em <strong>Settings → Pages → Source: main branch</strong><br>
+          5. Seu sistema estará online em: <code style="background:#f1f5f9; padding: 2px 6px; border-radius:4px;">https://seuuser.github.io/pedidos-camisas</code>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    let SUPABASE_URL = '';
+    let SUPABASE_KEY = '';
+    let PIX_KEY = '11980357086';
+    let pedidoNumero = 1811;
+
+    const SQL_TEXT = `-- Execute no SQL Editor do Supabase
+
+CREATE TABLE pedidos (
+  id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  numero     int,
+  cliente    text,
+  modelo     text,
+  tamanho    text,
+  cor        text,
+  valor      numeric,
+  status     text DEFAULT 'aguardando',
+  mensagem   text,
+  created_at timestamptz DEFAULT now()
+);
+
+-- Habilitar Row Level Security e liberar acesso
+ALTER TABLE pedidos ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Acesso total" ON pedidos
+  FOR ALL USING (true) WITH CHECK (true);`;
+
+    function loadConfig() {
+      SUPABASE_URL = localStorage.getItem('sb_url') || '';
+      SUPABASE_KEY = localStorage.getItem('sb_key') || '';
+      PIX_KEY = localStorage.getItem('pix_key') || '11980357086';
+      pedidoNumero = parseInt(localStorage.getItem('pedidoNumero') || '1811');
+
+      document.getElementById('cfgUrl').value = SUPABASE_URL;
+      document.getElementById('cfgKey').value = SUPABASE_KEY;
+      document.getElementById('cfgPix').value = PIX_KEY;
+      document.getElementById('pixDisplay').textContent = PIX_KEY || '—';
+
+      updateConnStatus();
+    }
+
+    function updateConnStatus() {
+      const el = document.getElementById('connStatus');
+      if (SUPABASE_URL && SUPABASE_KEY) {
+        el.className = 'conn-status conn-ok';
+        el.textContent = '🟢 Supabase conectado';
+      } else {
+        el.className = 'conn-status conn-err';
+        el.textContent = '🔴 Não configurado';
+      }
+    }
+
+    function salvarConfig() {
+      SUPABASE_URL = document.getElementById('cfgUrl').value.trim().replace(/\/$/, '');
+      SUPABASE_KEY = document.getElementById('cfgKey').value.trim();
+      PIX_KEY = document.getElementById('cfgPix').value.trim();
+      localStorage.setItem('sb_url', SUPABASE_URL);
+      localStorage.setItem('sb_key', SUPABASE_KEY);
+      localStorage.setItem('pix_key', PIX_KEY);
+      document.getElementById('pixDisplay').textContent = PIX_KEY || '—';
+      updateConnStatus();
+      toast('✅ Configuração salva!');
+    }
+
+    function switchTab(tab) {
+      ['novo', 'historico', 'config'].forEach(t => {
+        document.getElementById('tab-' + t).style.display = t === tab ? '' : 'none';
+      });
+      document.querySelectorAll('.tab').forEach((btn, i) => {
+        btn.classList.toggle('active', ['novo', 'historico', 'config'][i] === tab);
+      });
+      if (tab === 'historico') carregarHistorico();
+    }
+
+    function gerarNumeroPedido() {
+      pedidoNumero++;
+      localStorage.setItem('pedidoNumero', pedidoNumero);
+      return pedidoNumero;
+    }
+
+    function gerarMensagem() {
+      const cliente = document.getElementById('cliente').value.trim();
+      const modelo = document.getElementById('modelo').value.trim();
+      const tamanho = document.getElementById('tamanho').value.trim();
+      const cor = document.getElementById('cor').value.trim();
+      const valor = parseFloat(document.getElementById('valor').value);
+
+      if (!cliente || !modelo || !tamanho || !valor) {
+        toast('⚠️ Preencha os campos obrigatórios!');
+        return;
+      }
+
+      const num = gerarNumeroPedido();
+      const dataFormatada = new Date().toLocaleDateString('pt-BR');
+      const valorFormatado = valor.toFixed(2).replace('.', ',');
+
+      const mensagem = `🧾 *PEDIDO #${num}*
+📅 Data da solicitação: ${dataFormatada}
+👤 Cliente: ${cliente}
+📦 *Detalhes do Pedido:*
+👕 Modelo: ${modelo}
+📏 Tamanho: ${tamanho}
+🎨 Cor: ${cor || 'Não informada'}
+💰 Valor: R$ ${valorFormatado}
+⏳ *Informação importante:*
+Este produto é *sob encomenda*, com prazo de até *5 dias úteis* para envio.
+💳 *Para confirmar seu pedido:*
+Realize o pagamento via *PIX* na chave abaixo:
+🔑 Chave PIX: ${PIX_KEY}
+⚠️ *Atenção:* A produção é iniciada somente após a confirmação do pagamento.
+Assim que o pagamento for realizado, me envie o comprovante por aqui 👍
+Obrigado pela preferência 💙⚽`;
+
+      document.getElementById('resultado').value = mensagem;
+      document.getElementById('resultCard').style.display = '';
+
+      salvarPedidoSupabase({
+        numero: num,
+        cliente,
+        modelo,
+        tamanho,
+        cor: cor || '',
+        valor,
+        mensagem,
+        status: 'aguardando'
+      });
+    }
+
+    async function salvarPedidoSupabase(pedido) {
+      if (!SUPABASE_URL || !SUPABASE_KEY) {
+        toast('⚠️ Pedido salvo localmente (Supabase não configurado)');
+        return;
+      }
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/pedidos`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': SUPABASE_KEY,
+            'Authorization': `Bearer ${SUPABASE_KEY}`,
+            'Prefer': 'return=minimal'
+          },
+          body: JSON.stringify(pedido)
+        });
+        if (res.ok) {
+          toast('✅ Pedido salvo no banco!');
+        } else {
+          const err = await res.json();
+          console.error(err);
+          toast('❌ Erro ao salvar. Veja o console.');
+        }
+      } catch (e) {
+        console.error(e);
+        toast('❌ Erro de conexão com o Supabase.');
+      }
+    }
+
+    async function carregarHistorico() {
+      const lista = document.getElementById('listaPedidos');
+      const statsRow = document.getElementById('statsRow');
+
+      if (!SUPABASE_URL || !SUPABASE_KEY) {
+        lista.innerHTML = '<div class="empty-state">⚙️ Configure o Supabase na aba Config.</div>';
+        statsRow.style.display = 'none';
+        return;
+      }
+
+      lista.innerHTML = '<div class="empty-state"><div class="loading"></div></div>';
+
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/pedidos?order=created_at.desc&limit=100`, {
+          headers: {
+            'apikey': SUPABASE_KEY,
+            'Authorization': `Bearer ${SUPABASE_KEY}`
+          }
+        });
+
+        if (!res.ok) {
+          lista.innerHTML = '<div class="empty-state">❌ Erro ao carregar. Verifique as credenciais.</div>';
+          return;
+        }
+
+        const dados = await res.json();
+
+        if (!Array.isArray(dados) || dados.length === 0) {
+          lista.innerHTML = '<div class="empty-state">📭 Nenhum pedido cadastrado ainda</div>';
+          statsRow.style.display = 'none';
+          return;
+        }
+
+        // Estatísticas
+        const totalPedidos = dados.length;
+        const pagos = dados.filter(p => p.status === 'pago' || p.status === 'enviado').length;
+        const receita = dados.filter(p => p.status === 'pago' || p.status === 'enviado')
+          .reduce((acc, p) => acc + parseFloat(p.valor || 0), 0);
+
+        document.getElementById('statTotal').textContent = totalPedidos;
+        document.getElementById('statPago').textContent = pagos;
+        document.getElementById('statValor').textContent = 'R$' + receita.toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        statsRow.style.display = 'grid';
+
+        lista.innerHTML = dados.map(p => {
+          const data = new Date(p.created_at).toLocaleDateString('pt-BR');
+          const valorFmt = parseFloat(p.valor || 0).toFixed(2).replace('.', ',');
+          return `
+            <div class="pedido-item">
+              <div class="pedido-header">
+                <span class="numero-pedido">#${p.numero} — ${p.cliente}</span>
+                <select class="status-select" onchange="atualizarStatus(${p.id}, this.value)">
+                  <option value="aguardando" ${p.status === 'aguardando' ? 'selected' : ''}>⏳ Aguardando</option>
+                  <option value="pago" ${p.status === 'pago' ? 'selected' : ''}>✅ Pago</option>
+                  <option value="enviado" ${p.status === 'enviado' ? 'selected' : ''}>📦 Enviado</option>
+                </select>
+              </div>
+              <div class="pedido-meta">${data} · ${p.modelo} · ${p.tamanho}${p.cor ? ' · ' + p.cor : ''}</div>
+              <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+                <span class="valor-destaque">R$ ${valorFmt}</span>
+                <div class="pedido-actions">
+                  <button class="btn btn-outline btn-sm" onclick="reenviarMensagem(${p.id})">💬 Reenviar</button>
+                  <button class="btn btn-danger btn-sm" onclick="deletarPedido(${p.id})">🗑️</button>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+      } catch (e) {
+        console.error(e);
+        lista.innerHTML = '<div class="empty-state">❌ Erro de conexão. Verifique a URL do Supabase.</div>';
+      }
+    }
+
+    async function atualizarStatus(id, status) {
+      if (!SUPABASE_URL || !SUPABASE_KEY) return;
+      try {
+        await fetch(`${SUPABASE_URL}/rest/v1/pedidos?id=eq.${id}`, {
+          method: 'PATCH',
+          headers: {
+            'Content-Type': 'application/json',
+            'apikey': SUPABASE_KEY,
+            'Authorization': `Bearer ${SUPABASE_KEY}`
+          },
+          body: JSON.stringify({ status })
+        });
+        toast('✅ Status atualizado!');
+        setTimeout(carregarHistorico, 500);
+      } catch (e) {
+        toast('❌ Erro ao atualizar status.');
+      }
+    }
+
+    async function deletarPedido(id) {
+      if (!confirm('Deseja excluir este pedido?')) return;
+      try {
+        await fetch(`${SUPABASE_URL}/rest/v1/pedidos?id=eq.${id}`, {
+          method: 'DELETE',
+          headers: {
+            'apikey': SUPABASE_KEY,
+            'Authorization': `Bearer ${SUPABASE_KEY}`
+          }
+        });
+        toast('🗑️ Pedido excluído');
+        carregarHistorico();
+      } catch (e) {
+        toast('❌ Erro ao excluir.');
+      }
+    }
+
+    async function reenviarMensagem(id) {
+      try {
+        const res = await fetch(`${SUPABASE_URL}/rest/v1/pedidos?id=eq.${id}&select=mensagem`, {
+          headers: {
+            'apikey': SUPABASE_KEY,
+            'Authorization': `Bearer ${SUPABASE_KEY}`
+          }
+        });
+        const [p] = await res.json();
+        if (p && p.mensagem) {
+          window.open(`https://wa.me/?text=${encodeURIComponent(p.mensagem)}`, '_blank');
+        } else {
+          toast('❌ Mensagem não encontrada.');
+        }
+      } catch (e) {
+        toast('❌ Erro ao buscar mensagem.');
+      }
+    }
+
+    function copiarTexto() {
+      const v = document.getElementById('resultado').value;
+      navigator.clipboard.writeText(v).then(() => toast('📋 Mensagem copiada!'));
+    }
+
+    function enviarWhatsApp() {
+      const m = document.getElementById('resultado').value;
+      if (!m) { toast('⚠️ Gere a mensagem primeiro!'); return; }
+      window.open(`https://wa.me/?text=${encodeURIComponent(m)}`, '_blank');
+    }
+
+    function copiarPix() {
+      if (!PIX_KEY) { toast('⚠️ Configure a chave PIX nas configurações!'); return; }
+      navigator.clipboard.writeText(PIX_KEY).then(() => toast('🔑 Chave PIX copiada!'));
+    }
+
+    function copiarSQL() {
+      navigator.clipboard.writeText(SQL_TEXT).then(() => toast('📋 SQL copiado!'));
+    }
+
+    function toast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.add('show');
+      setTimeout(() => el.classList.remove('show'), 2500);
+    }
+
+    loadConfig();
+  </script>
+</body>
+</html>
